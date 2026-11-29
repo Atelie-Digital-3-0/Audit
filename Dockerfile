@@ -8,8 +8,9 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 
 # Instala as dependências no sistema do container usando o uv
-# O uv lê o seu pyproject.toml e o uv.lock automaticamente
-RUN uv pip install --system --no-cache -r pyproject.toml
+# Instala exatamente as versões do uv.lock; o build falha se o lock estiver desatualizado
+RUN uv export --locked --no-dev --no-emit-project -o /tmp/requirements.txt \
+    && uv pip install --system --no-cache -r /tmp/requirements.txt
 
 # Copia o restante do projeto
 COPY . .
