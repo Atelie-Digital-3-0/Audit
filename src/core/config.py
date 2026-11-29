@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     DATABASE_SCHEMA: str
 
     MESSAGING_URL: str
+    MESSAGING_RETRY_DELAY_MS: int = 30000
+    MESSAGING_MAX_ATTEMPTS: int = 10
 
     MIDDLEWARE_STARTLETTE: str
     NAME_ADMIN: str
