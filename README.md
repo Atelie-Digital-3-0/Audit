@@ -1,46 +1,45 @@
-# 🛡️ Microsserviço de Auditoria de Logs - Ateliê Digital
+# 🛡️ Microsserviço de Auditoria de Logs 2.0 - Ateliê Digital
 
 ## 📖 Sobre o Projeto
 O **Ateliê Digital** é um sistema web que funciona como um marketplace exclusivo para produtos artesanais. O objetivo da plataforma é conectar diretamente os artesãos independentes aos consumidores, oferecendo ferramentas para que os vendedores gerenciem seus negócios e os clientes encontrem produtos com facilidade e segurança.
 
-Neste repositório encontra-se o microsserviço de **Auditoria de Logs**. Dentro da arquitetura orientada a eventos do sistema, este serviço é o principal responsável por garantir a rastreabilidade, compliance e segurança operacional. Ele opera de forma desacoplada, escutando eventos e mensagens disparadas pelos demais serviços do core do projeto através de mensageria assíncrona, registrando cada alteração crítica de forma imutável e estruturada em banco de dados.
+Neste repositório encontra-se o microsserviço de **Auditoria de Logs 2.0**. Dentro da arquitetura orientada a eventos do sistema, este serviço é o principal responsável por garantir a rastreabilidade, compliance e segurança operacional. Ele opera de forma desacoplada, escutando eventos e mensagens disparadas pelo serviço do core do projeto através de mensageria assíncrona, registrando cada alteração crítica de forma imutável e estruturada em banco de dados.
 
-Apesar de ser um serviço passivo no fluxo da jornada de compra do usuário, a Auditoria desempenha um papel fundamental para o ecossistema, consolidando o histórico de alterações dos serviços de *Catalog*, *Accounts* e *Orders*, além de fornecer uma interface administrativa para consulta e geração de relatórios de auditoria.
+Apesar de ser um serviço passivo no fluxo da jornada de compra do usuário, a Auditoria desempenha um papel fundamental para o ecossistema, consolidando o histórico de alterações do serviço core com os módulos *Accounts*, *Store*, *Product* e *Orders*, além de fornecer uma interface administrativa para consulta e geração de relatórios de auditoria.
 
 ---
 
 ## 🎯 Escopo de Auditoria
 
-O serviço monitora eventos emitidos pelos três microsserviços centrais do **Ateliê Digital**. Abaixo estão detalhadas as tabelas, ações e atributos monitorados em cada contexto:
+O serviço monitora eventos emitidos pelos módulos fundamentais do core do **Ateliê Digital**. Abaixo estão detalhadas as tabelas, ações e atributos monitorados em cada contexto:
 
-### 🛍️ 1. Catalog (Catálogo de Produtos e Lojas)
-Responsável pelo cadastro, exibição e gerenciamento dos produtos artesanais e informações das lojas dos artesãos.
+### 👤 1. Accounts (Usuários e Autenticação)
+Gerencia a identidade, autenticação dos usuários e as transações financeiras das carteiras dos artesãos.
+* **`Account`** — `INSERT` e `UPDATE`  
+  *Auditoria de criação de contas e atualizações de dados de perfil.*
+* **`Addresses`** — `INSERT`, `UPDATE` e `Delete`
+  *Registro da criação, alteração e deleção de endereços.*
+
+### 🛍️ 2. Store (Catálogo de lojas)
+Responsável pelo cadastro, exibição e gerenciamento das lojas dos artesãos. 
+* **`Address`** — `UPDATE`  
+  *Monitoramento de alterações no endereço cadastrado para a loja do artesão.*
+
+### 🛍️ 3. Product (Catálogo de Produtos)
+Responsável pelo cadastro, exibição e gerenciamento dos produtos artesanais 
 * **`ProductVariation`** — `UPDATE` *(Atributo monitorado: **stock**)*  
   *Rastreabilidade de movimentação e alteração no estoque dos produtos.*
 * **`ProductVariation`** — `UPDATE` *(Atributo monitorado: **price**)*  
   *Registro do histórico de variação de preços das variações.*
 * **`Product`** — `UPDATE` *(Atributo monitorado: **is_deleted**)*  
   *Auditoria de exclusão lógica (Soft Delete) de produtos do catálogo.*
-* **`Address`** — `UPDATE`  
-  *Monitoramento de alterações no endereço cadastrado para a loja do artesão.*
 
-### 📦 2. Orders (Pedidos e Carrinho)
+### 📦 4. Orders (Pedidos)
 Gerencia o fluxo de carrinho de compras, checkout e processamento dos pedidos dos clientes.
 * **`Order`** — `INSERT`  
   *Auditoria de criação de novos pedidos na plataforma.*
 * **`Order`** — `UPDATE` *(Atributo monitorado: **status**)*  
   *Rastreamento das mudanças de ciclo de vida do pedido (ex: Pendente, Pago, Enviado, Entregue, Cancelado).*
-
-### 👤 3. Accounts (Usuários, Autenticação e Carteira)
-Gerencia a identidade, autenticação dos usuários e as transações financeiras das carteiras dos artesãos.
-* **`User`** — `INSERT` e `UPDATE`  
-  *Auditoria de criação de contas e atualizações de dados de perfil.*
-* **`Wallet`** — `INSERT` e `UPDATE`  
-  *Registro da criação de carteiras para artesãos e alterações de saldo/status.*
-* **`WalletTransaction`** — `INSERT` e `UPDATE`  
-  *Rastreamento rigoroso de todas as movimentações financeiras de entrada.*
-* **`Wallet`** — `SELECT`  
-  *Auditoria de acesso à informação: monitora tanto consultas individuais a uma carteira quanto a listagem de carteiras (visando segurança e detecção de acessos indevidos a dados sensíveis).*
 
 ---
 

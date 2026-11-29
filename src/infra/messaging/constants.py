@@ -9,6 +9,8 @@ class Exchange(StrEnum):
 class Queue(StrEnum):
     LOG_REGISTER_QUEUE = 'logs.receiver.queue'
     LOG_REGISTER_DLQ = 'logs.receiver.dlq'
+    LOG_REGISTER_RETRY = 'logs.receiver.retry'
+    LOG_REGISTER_PARKING = 'logs.receiver.parking'
 
 
 class RoutingKey(StrEnum):
