@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Any, Dict
 
 from pydantic import BaseModel
+from uuid import UUID
 
 
 class ActorSchema(BaseModel):
@@ -15,6 +16,6 @@ class AuditLogPayload(BaseModel):
     actor: ActorSchema
     action: str
     resource: str
-    resource_id: int
+    resource_id: UUID
     changes: Dict[str, Any]
     reason: str
