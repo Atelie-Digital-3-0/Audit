@@ -85,6 +85,47 @@ Para possibilitar a análise visual e a extração de evidências, o serviço di
 
 ---
 
+## 📈 Observabilidade e Saúde do Banco
+
+O serviço integra-se à stack **atelie-observability** (Prometheus + Grafana), onde o dashboard **10 · Saúde do banco de auditoria** acompanha disponibilidade, ingestão, atraso, crescimento e integridade da trilha.
+
+### Porta de gerenciamento (`8081`, apenas rede interna)
+| Rota | Descrição |
+|---|---|
+| `GET /health/liveness` | Processo vivo (não consulta dependências). |
+| `GET /health/readiness` | `200 {"status":"UP"}` se o banco responde ao `SELECT 1`; `503` em até `HEALTH_DB_TIMEOUT_SECONDS`. |
+| `GET /metrics` | Métricas Prometheus. |
+
+Principais métricas (labels de baixa cardinalidade; nunca `log_id`, `user_id` ou `entity_id`):
+* `atelie_audit_ingested_total` / `atelie_audit_rejected_total` — por `microservice` e `outcome` (`stored`, `duplicate`, `integrity_error`, `error`).
+* `atelie_audit_db_write_duration_seconds` — duração de insert + commit por `queue` (`main`, `dlq`) e `outcome`.
+* `atelie_audit_db_up`, `atelie_audit_db_ping_duration_seconds` — verificação periódica do banco (`HEALTH_DB_CHECK_INTERVAL_SECONDS`).
+* `atelie_audit_db_pool_*` — pool de conexões do SQLAlchemy.
+
+Variáveis: `MANAGEMENT_ENABLED`, `MANAGEMENT_PORT`, `HEALTH_DB_TIMEOUT_SECONDS`, `HEALTH_DB_CHECK_INTERVAL_SECONDS` (ver `.env.example`).
+
+### Monitoramento do banco sem acesso aos dados
+As migrações criam o índice `ix_audit_log_ingested_at` e as views agregadas `obs_audit_freshness`, `obs_audit_ingestion_5m` e `obs_audit_ingestion_lag_5m`. O usuário de monitoramento `obs_monitor` lê **somente** essas views (e `alembic_version`), nunca a tabela `audit_log`:
+
+```bash
+psql "postgresql://<admin>@<host>:5432/<banco-auditoria>" \
+  -v obs_password='<senha>' -v audit_schema='<DATABASE_SCHEMA>' \
+  -f scripts/observability/setup-obs-monitor.sql
+```
+
+Use a mesma senha em `AUDIT_POSTGRES_EXPORTER_DSN` no `.env` da stack de observabilidade.
+
+### Subindo conectado à observabilidade
+Com a stack de observabilidade já de pé (ela cria a rede `atelie-observability-net`):
+
+```bash
+docker compose -f docker-compose.yaml -f docker-compose.observability.yaml up -d --build
+```
+
+O container entra na rede com o alias `atelie-logs`; na observabilidade, ative os targets `services.yml` (`atelie-logs:8081`, `/metrics`) e `blackbox-health.yml` (`http://atelie-logs:8081/health/readiness`).
+
+---
+
 ## 🚀 Tecnologias e Recursos
 Este microsserviço foi construído focando em alta performance de ingestão assíncrona e confiabilidade no armazenamento, utilizando as seguintes tecnologias:
 
