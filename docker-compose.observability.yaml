@@ -1,0 +1,24 @@
+# Override que conecta o serviço de auditoria à stack atelie-observability.
+# Suba a observabilidade primeiro (ela cria a rede atelie-observability-net):
+#
+#   docker compose -f docker-compose.yaml -f docker-compose.observability.yaml up -d --build
+#
+# Na rede da observabilidade o serviço responde pelo alias "atelie-logs":
+#   - http://atelie-logs:8081/metrics           (Prometheus, job services-generic)
+#   - http://atelie-logs:8081/health/readiness  (Blackbox, módulo http_health_up)
+# A porta 8081 não é publicada no host.
+services:
+  log_service:
+    networks:
+      atelie-network: {}
+      atelie-observability-net:
+        aliases: [atelie-logs]
+    environment:
+      MANAGEMENT_ENABLED: "true"
+      MANAGEMENT_PORT: "8081"
+    expose:
+      - "8081"
+
+networks:
+  atelie-observability-net:
+    external: true
