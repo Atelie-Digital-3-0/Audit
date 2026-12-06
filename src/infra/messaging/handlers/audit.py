@@ -5,7 +5,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database import get_session
 from src.infra.messaging.broker import broker
 from src.infra.messaging.exchanges import dlx_exchange, exchange_log
-from src.infra.messaging.processing import process_audit_message
+from src.infra.messaging.processing import (  # noqa: F401
+    WriteOutcome,
+    persist_audit_log,
+    process_audit_message,
+)
 from src.infra.messaging.queues import dlq_queue, log_receiver_queue
 
 
@@ -25,7 +29,7 @@ async def saved_log_audit(
     msg: RabbitMessage,
     session: AsyncSession = Depends(get_session),
 ):
-    await process_audit_message(msg, session)
+    await process_audit_message(msg, session, queue='main')
 
 
 # Recebe o que o próprio broker enviar à fila de erro
@@ -39,4 +43,4 @@ async def reprocess_dlq_audit(
     msg: RabbitMessage,
     session: AsyncSession = Depends(get_session),
 ):
-    await process_audit_message(msg, session)
+    await process_audit_message(msg, session, queue='dlq')

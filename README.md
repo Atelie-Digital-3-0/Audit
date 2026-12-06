@@ -88,6 +88,54 @@ Para possibilitar a análise visual e a extração de evidências, o serviço di
 
 ---
 
+## 📈 Observabilidade e Saúde do Banco
+
+O serviço integra-se à stack **atelie-observability** (Prometheus + Grafana + Loki), onde o dashboard **10 · Saúde do banco de auditoria** acompanha disponibilidade ponta a ponta, ingestão, atraso, entidades/operações auditadas, integridade append-only, anatomia de armazenamento (heap/TOAST/índices), exaustão de sequence, cache I/O, queries SQL (consumidor + painel admin) e sessões/locks.
+
+### Porta de gerenciamento (`8081`, apenas rede interna)
+| Rota | Descrição |
+|---|---|
+| `GET /health/liveness` | Processo vivo (não consulta dependências). |
+| `GET /health/readiness` | `200 {"status":"UP"}` se o banco responde ao `SELECT 1`; `503` em até `HEALTH_DB_TIMEOUT_SECONDS`. |
+| `GET /metrics` | Métricas Prometheus. |
+
+Principais famílias de métricas da aplicação (labels de domínio fechado; nunca `log_id`, `user_id` ou `entity_id`):
+* `atelie_audit_ingested_total` / `atelie_audit_rejected_total` — gravados (`stored`), duplicados (`duplicate`) e rejeitados na fila principal por `microservice` e `outcome` (`data_error`, `integrity_error`, `db_unavailable`, `validation_error`, `error`).
+* `atelie_audit_messages_total` / `atelie_audit_inflight_messages` — processamento por `queue` (`main`, `dlq`), `microservice`, `action` e `outcome`.
+* `atelie_audit_event_lag_seconds` / `atelie_audit_payload_bytes` — atraso ponta a ponta (`event_timestamp` → gravação) e tamanho em bytes do payload (`delta` JSON + `reason`) por `microservice`.
+* `atelie_audit_db_write_duration_seconds` — duração de insert + commit por `queue` e `outcome`.
+* `atelie_audit_db_queries_total`, `atelie_audit_db_query_duration_seconds`, `atelie_audit_db_slow_queries_total`, `atelie_audit_db_errors_total`, `atelie_audit_db_transactions_total` — instrumentação SQLAlchemy completa cobrindo tanto consumidores RabbitMQ quanto consultas/exportações do painel `/audit/` (`source`, `operation`, `error_class` SQLSTATE).
+* `atelie_audit_db_pool_*` (`size`, `checked_out`, `checked_in`, `overflow`, `max`, `checkout_duration_seconds`, `events_total`) — estado, espera por checkout e ciclo de vida do pool SQLAlchemy.
+* `atelie_audit_admin_requests_total` / `atelie_audit_admin_request_duration_seconds` — requisições HTTP RED do painel `/audit/` e exportações de relatórios.
+* `atelie_audit_db_up`, `atelie_audit_db_ping_duration_seconds` — verificação periódica do banco (`HEALTH_DB_CHECK_INTERVAL_SECONDS`).
+
+Variáveis: `MANAGEMENT_ENABLED`, `MANAGEMENT_PORT`, `HEALTH_DB_TIMEOUT_SECONDS`, `HEALTH_DB_CHECK_INTERVAL_SECONDS`, `DB_POOL_*`, `DB_STATEMENT_TIMEOUT_MS`, `DB_SLOW_QUERY_THRESHOLD_SECONDS`, `MESSAGING_RETRY_DELAY_MS`, `MESSAGING_MAX_ATTEMPTS`, `OBS_MONITOR_PASSWORD` (ver `.env.example`).
+
+### Monitoramento do banco sem acesso aos dados sensíveis (LGPD)
+As migrações (`alembic upgrade head`) criam o índice `ix_audit_log_ingested_at`, as views agregadas (`obs_audit_freshness`, `obs_audit_ingestion_5m`, `obs_audit_ingestion_lag_5m`, `obs_audit_window_summary`, `obs_audit_breakdown_24h`) e as funções `SECURITY DEFINER` de diagnóstico sem PII (`obs_audit_historical_distribution()`, `obs_audit_column_profile()`, `obs_audit_statement_stats()`). O usuário `obs_monitor` acessa **somente** essas visões/funções, `alembic_version` e a sequence `audit_log_log_id_seq` — **nunca** a tabela `audit_log`:
+
+```bash
+psql "postgresql://<admin>@<host>:5432/<banco-auditoria>" \
+  -v obs_password='<senha>' -v audit_schema='<DATABASE_SCHEMA>' \
+  -f scripts/observability/setup-obs-monitor.sql
+```
+
+*(Em ambiente Docker de desenvolvimento, definir `OBS_MONITOR_PASSWORD` no `.env` executa `scripts/observability/setup_obs_monitor.py` automaticamente no `entrypoint.sh`.)*
+
+Use a mesma senha em `AUDIT_POSTGRES_EXPORTER_DSN` no `.env` da stack de observabilidade.
+
+### Subindo conectado à observabilidade e validando
+Com a stack de observabilidade já de pé (ela cria a rede `atelie-observability-net`):
+
+```bash
+docker compose -f docker-compose.yaml -f docker-compose.observability.yaml up -d --build
+uv run python scripts/observability/test_db_observability.py
+```
+
+O container entra na rede com o alias `atelie-logs`; na observabilidade, `make targets-dev` ativa `services.yml` (`atelie-logs:8081/metrics`) e `blackbox-health.yml` (`http://atelie-logs:8081/health/readiness`).
+
+---
+
 ## 🚀 Tecnologias e Recursos
 Este microsserviço foi construído focando em alta performance de ingestão assíncrona e confiabilidade no armazenamento, utilizando as seguintes tecnologias:
 

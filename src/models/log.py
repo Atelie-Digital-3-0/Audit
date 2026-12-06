@@ -38,8 +38,8 @@ class AuditLog(Base):
         DateTime(timezone=True), nullable=False, index=True
     )  # timestamp
     ingested_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )  # usado pelas consultas de saúde do banco (atraso e volume de ingestão)
 
     __table_args__ = (
         Index('ix_audit_logs_user_entity', 'user_id', 'entity_type'),
