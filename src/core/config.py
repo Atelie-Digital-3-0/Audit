@@ -16,6 +16,13 @@ class Settings(BaseSettings):
     NAME_ADMIN: str
     PASSWORD_ADMIN: str
 
+    # Porta de gerenciamento (health + /metrics), só na rede interna do Docker.
+    MANAGEMENT_ENABLED: bool = True
+    MANAGEMENT_HOST: str = '0.0.0.0'
+    MANAGEMENT_PORT: int = 8081
+    HEALTH_DB_TIMEOUT_SECONDS: float = 2.0
+    HEALTH_DB_CHECK_INTERVAL_SECONDS: float = 15.0
+
     model_config = SettingsConfigDict(
         env_file='.env', env_file_encoding='utf-8', extra='ignore'
     )
