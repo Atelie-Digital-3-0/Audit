@@ -6,18 +6,34 @@
 # Na rede da observabilidade o serviço responde pelo alias "atelie-logs":
 #   - http://atelie-logs:8081/metrics           (Prometheus, job services-generic)
 #   - http://atelie-logs:8081/health/readiness  (Blackbox, módulo http_health_up)
+#   - http://atelie-logs:8081/health/liveness   (Healthcheck local do container)
 # A porta 8081 não é publicada no host.
 services:
   log_service:
+    restart: unless-stopped
     networks:
       atelie-network: {}
       atelie-observability-net:
         aliases: [atelie-logs]
     environment:
+      OTEL_SERVICE_NAME: atelie-logs
       MANAGEMENT_ENABLED: "true"
       MANAGEMENT_PORT: "8081"
+      OBS_MONITOR_PASSWORD: "${OBS_MONITOR_PASSWORD:-change-me}"
     expose:
       - "8081"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health/liveness', timeout=2)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
 networks:
   atelie-observability-net:
