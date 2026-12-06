@@ -11,10 +11,15 @@ from dataclasses import dataclass
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from src.core.logger import setup_trigger_logger
-from src.infra.observability.metrics import DB_LAST_CHECK, DB_PING_DURATION, DB_UP
+from src.core.logger import db_query_source_var, setup_trigger_logger
+from src.infra.observability.metrics import (
+    DB_LAST_CHECK,
+    DB_PING_DURATION,
+    DB_POOL_CHECKOUT_DURATION,
+    DB_UP,
+)
 
-logger = setup_trigger_logger()
+logger = setup_trigger_logger('db.health')
 
 
 @dataclass(frozen=True)
@@ -25,8 +30,14 @@ class DatabaseCheck:
 
 
 async def _ping(engine: AsyncEngine) -> None:
-    async with engine.connect() as conn:
-        await conn.execute(text('SELECT 1'))
+    token = db_query_source_var.set('health')
+    try:
+        checkout_start = time.perf_counter()
+        async with engine.connect() as conn:
+            DB_POOL_CHECKOUT_DURATION.observe(time.perf_counter() - checkout_start)
+            await conn.execute(text('SELECT 1'))
+    finally:
+        db_query_source_var.reset(token)
 
 
 # Sondagem em andamento: com o banco travado, o cancelamento por timeout ainda
