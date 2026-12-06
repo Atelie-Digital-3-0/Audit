@@ -19,6 +19,10 @@ Gerencia a identidade, autenticação dos usuários e as transações financeira
   *Auditoria de criação de contas e atualizações de dados de perfil.*
 * **`Addresses`** — `INSERT`, `UPDATE` e `Delete`
   *Registro da criação, alteração e deleção de endereços.*
+* **`Subaccounts`** - `INSERT` e `UPDATE`
+  *Registro da criação e alteração da conta do artesão no Abacate Pay.*
+* **`Withdrawal`** - `INSERT` e `UPDATE`
+  *Registro do recebimento de dinheiro e os status* 
 
 ### 🛍️ 2. Store (Catálogo de lojas)
 Responsável pelo cadastro, exibição e gerenciamento das lojas dos artesãos. 
