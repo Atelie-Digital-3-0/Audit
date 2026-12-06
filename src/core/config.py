@@ -19,7 +19,8 @@ class Settings(BaseSettings):
     DB_SLOW_QUERY_THRESHOLD_SECONDS: float = 0.25
 
     MESSAGING_URL: str
-    DLQ_RETRY_DELAY_SECONDS: float = 5.0
+    MESSAGING_RETRY_DELAY_MS: int = 30000
+    MESSAGING_MAX_ATTEMPTS: int = 10
 
     MIDDLEWARE_STARTLETTE: str
     NAME_ADMIN: str
