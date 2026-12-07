@@ -77,7 +77,9 @@ Abaixo está a definição dos dados da tabela de auditoria implementada com **S
 
 Para possibilitar a análise visual e a extração de evidências, o serviço disponibiliza uma interface administrativa interativa utilizando **Starlette Admin**.
 
-* **Acesso:** O painel fica disponível diretamente na rota `/admin/` do serviço.
+* **Acesso:** pelo Ateliê, abra `/audit/`. O Nginx encaminha a rota ao serviço e a entrada abre a listagem de auditoria.
+* **Autenticação:** o painel usa o Keycloak do realm `atelie`, client público `atelie-web` e Authorization Code com PKCE. Somente usuários com a role de realm `ADMIN` podem entrar. Ao acessar `/audit/`, usuários sem sessão são enviados ao login do Keycloak e voltam direto para os registros.
+* **Navegação:** o menu do painel tem o link **Voltar ao Ateliê**; o botão de logout local foi removido.
 * **Funcionalidades:**
   * **Visualização Avançada:** Navegação intuitiva com suporte a filtros dinâmicos por serviço de origem (`service_source`), tipo de entidade (`entity_type`), identificador da entendidade (`entity_id`), usuário (`user_id`), ação (`action`) e intervalos de data (`event_timestamp`).
   * **Inspeção de Diferenciais (Deltas):** Visualização clara do payload em formato JSON demonstrando exatamente o estado anterior e posterior das propriedades alteradas.
@@ -225,4 +227,4 @@ Para integrar o serviço de auditoria aos demais microsserviços do **Ateliê Di
    docker compose up --build
    ```
 
-Com o container em execução, o serviço começará automaticamente a escutar os eventos do RabbitMQ na rede `atelie-network` e o painel administrativo estará acessível no navegador através de `http://localhost:8000/admin/` (ou na porta configurada em seu `docker-compose.yml`).
+Com o container em execução, o serviço começará automaticamente a escutar os eventos do RabbitMQ na rede `atelie_default`. No ambiente integrado, abra `http://localhost/audit/` pelo Nginx. Configure `AUDIT_PUBLIC_ORIGIN`, `KEYCLOAK_PUBLIC_BASE_URL` e `KEYCLOAK_INTERNAL_BASE_URL` no `.env`; em produção HTTPS, use `SESSION_COOKIE_SECURE=true`.

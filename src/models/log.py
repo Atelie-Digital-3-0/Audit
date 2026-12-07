@@ -50,6 +50,7 @@ class AuditLog(Base):
 class AuditLogView(ModelView):
     label = 'Relatórios de Auditoria'
     name = 'Log'
+    identity = 'audit-log'
     icon = 'fa fa-history'
 
     # 2. Quais colunas mostrar na tabela principal (Grid)

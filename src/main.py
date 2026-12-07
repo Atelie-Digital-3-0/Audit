@@ -3,10 +3,12 @@ import sys
 import time
 
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.requests import Request
 from starlette_admin.contrib.sqla import Admin
+from starlette_admin.views import Link
 
 from src.core.config import settings
 from src.core.database import engine
@@ -16,6 +18,7 @@ from src.core.logger import (
     span_id_var,
     trace_id_var,
 )
+from src.core.oidc import router as oidc_router
 from src.core.provider import MyAuthProvider
 from src.infra.messaging.broker import lifespan
 from src.infra.observability.metrics import ADMIN_REQUEST_DURATION, ADMIN_REQUESTS_TOTAL
@@ -30,7 +33,7 @@ def _classify_admin_route(path: str) -> str:
         return '/audit/api'
     if path.startswith('/audit/export/'):
         return '/audit/export'
-    if path.startswith(('/audit/sign-in', '/audit/sign-out')):
+    if path.startswith(('/audit/sign-in', '/audit/sign-out', '/audit/auth/')):
         return '/audit/auth'
     if path.startswith('/audit/statics/'):
         return '/audit/statics'
@@ -80,15 +83,32 @@ app = FastAPI(
 )
 
 app.add_middleware(AdminObservabilityMiddleware)
-app.add_middleware(SessionMiddleware, secret_key=settings.MIDDLEWARE_STARTLETTE)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.MIDDLEWARE_STARTLETTE,
+    session_cookie=settings.SESSION_COOKIE_NAME,
+    path=settings.SESSION_COOKIE_PATH,
+    max_age=settings.SESSION_TTL_SECONDS,
+    same_site='lax',
+    https_only=settings.SESSION_COOKIE_SECURE,
+)
+app.include_router(oidc_router)
+
+
+@app.get('/audit', include_in_schema=False)
+@app.get('/audit/', include_in_schema=False)
+async def audit_home() -> RedirectResponse:
+    return RedirectResponse('/audit/audit-log/list', status_code=303)
 
 admin = Admin(
     engine,
     title='Ateliê Digital - Auditoria',
     base_url='/audit/',
+    templates_dir='templates',
     auth_provider=MyAuthProvider(login_path='/sign-in', logout_path='/sign-out'),
 )
 
+admin.add_view(Link('Voltar ao Ateliê', icon='fa fa-arrow-left', url='/'))
 admin.add_view(AuditLogView(AuditLog))
 
 admin.mount_to(app)

@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     image: atelie_log_service
     ports:
-      - "8005:8000"
+      - "127.0.0.1:8005:8000"
     networks:
       - atelie-network
     volumes:

@@ -23,8 +23,18 @@ class Settings(BaseSettings):
     MESSAGING_MAX_ATTEMPTS: int = 10
 
     MIDDLEWARE_STARTLETTE: str
-    NAME_ADMIN: str
-    PASSWORD_ADMIN: str
+
+    # O painel usa OIDC Authorization Code + PKCE com o client público atelie-web.
+    KEYCLOAK_PUBLIC_BASE_URL: str = 'http://localhost:8180'
+    KEYCLOAK_INTERNAL_BASE_URL: str = 'http://keycloak:8080'
+    KEYCLOAK_REALM: str = 'atelie'
+    KEYCLOAK_CLIENT_ID: str = 'atelie-web'
+    KEYCLOAK_ADMIN_ROLE: str = 'ADMIN'
+    AUDIT_PUBLIC_ORIGIN: str = 'http://localhost'
+    SESSION_COOKIE_SECURE: bool = False
+    SESSION_COOKIE_NAME: str = 'audit_session'
+    SESSION_COOKIE_PATH: str = '/audit'
+    SESSION_TTL_SECONDS: int = 3600
 
     # Porta de gerenciamento (health + /metrics), só na rede interna do Docker.
     MANAGEMENT_ENABLED: bool = True

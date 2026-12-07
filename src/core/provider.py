@@ -1,21 +1,11 @@
-import secrets
-from typing import Any, Dict
+import time
 
 from starlette.requests import Request
-from starlette.responses import Response
-from starlette_admin.auth import AuthProvider
-from starlette_admin.exceptions import FormValidationError, LoginFailed
+from starlette.responses import RedirectResponse, Response
+from starlette_admin.auth import AdminUser, AuthProvider
+from starlette_admin.exceptions import LoginFailed
 
 from src.core.config import settings
-
-users: Dict[str, Dict[str, Any]] = {
-    'admin@ateliedigital.com': {
-        'name': settings.NAME_ADMIN,
-        'avatar': None,
-        'roles': ['read'],
-        'password': settings.PASSWORD_ADMIN,
-    },
-}
 
 
 class MyAuthProvider(AuthProvider):
@@ -27,28 +17,31 @@ class MyAuthProvider(AuthProvider):
         request: Request,
         response: Response,
     ) -> Response:
-        if len(username) < 3:
-            raise FormValidationError({
-                'username': 'O nome de usuário deve conter pelo menos 3 caracteres'
-            })
-
-        user = users.get(username)
-
-        if user and secrets.compare_digest(user['password'], password):
-            request.session.update({'username': username})
-            return response
-
-        raise LoginFailed('Usuário ou senha inválidos')
+        raise LoginFailed('Entre pelo Keycloak para acessar a auditoria.')
 
     async def is_authenticated(self, request: Request) -> bool:
-        username = request.session.get('username')
-        user = users.get(username) if username else None
+        user = request.session.get('audit_user')
+        if not isinstance(user, dict):
+            return False
+        if user.get('expires_at', 0) <= int(time.time()):
+            request.session.clear()
+            return False
+        roles = user.get('roles', [])
+        if not isinstance(roles, list) or settings.KEYCLOAK_ADMIN_ROLE not in roles:
+            request.session.clear()
+            return False
+        request.state.user = user
+        return True
 
-        if user:
-            request.state.user = user
-            return True
+    def get_admin_user(self, request: Request) -> AdminUser:
+        user = getattr(request.state, 'user', {})
+        return AdminUser(
+            username=user.get('name') or user.get('username') or 'Administrador'
+        )
 
-        return False
+    async def render_login(self, request: Request, admin) -> Response:
+        origin = settings.AUDIT_PUBLIC_ORIGIN.rstrip('/')
+        return RedirectResponse(f'{origin}/audit/auth/login', status_code=303)
 
     async def logout(self, request: Request, response: Response) -> Response:
         request.session.clear()
